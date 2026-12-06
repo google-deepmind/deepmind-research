@@ -122,7 +122,8 @@ def avg_angle_between_subspaces(xs, ys):
     for i in range(len(xs)):
       if xs[i].shape[1] == ys_perm[i].shape[1]:
         sigma = np.linalg.svd(xs[i].T @ ys_perm[i], compute_uv=False)
-        angles[-1].append(np.arccos(np.min(sigma)))
+        # Clip: rounding can push the largest cosine slightly above 1.
+        angles[-1].append(np.arccos(np.clip(np.min(sigma), 0.0, 1.0)))
       else:
         angles[-1].append(np.pi / 2)
   angles = np.array(angles)
