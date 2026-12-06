@@ -77,6 +77,16 @@ class GeomancerTest(parameterized.TestCase):
       self.assertIn((i-1) % n, graph.rows[i])
       self.assertIn((i-2) % n, graph.rows[i])
 
+  def test_avg_angle_between_identical_subspaces_is_zero(self):
+    # Singular values of x.T @ x can exceed 1 by rounding error for an
+    # orthonormal x; the angle must still be a finite ~0 and never NaN.
+    for seed in range(50):
+      rng = np.random.RandomState(seed)
+      x, _ = np.linalg.qr(rng.randn(10, 3))
+      angle = geomancer.avg_angle_between_subspaces([x], [x])
+      self.assertTrue(np.isfinite(angle), msg=f'seed {seed}: {angle}')
+      self.assertLess(angle, 1e-6)
+
 
 if __name__ == '__main__':
   absltest.main()
