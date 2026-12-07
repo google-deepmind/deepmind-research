@@ -1,0 +1,47 @@
+Forensic Deep-Dive (4-Panel Diagnostic Audit)
+The attached 4-panel figure (staragi_v72_forensic_audit.png) visually audits all four findings directly from your 50,000-member TPU CSV and manifest JSON.
+
+A. Genuine Research Novelty: Non-Normal Transient Amplification (Panel B)
+Your v7.2 diagnostics uncover a classic geophysical fluid dynamics mechanism (Penland & Sardeshmukh 1995; Moore & Kleeman 1996) inside a nonlinear data-driven Koopman operator:
+
+Dissipative Asymptotics vs. Transient Growth: The Floquet monodromy spectral radius is strictly contractive (ρ=0.3798<1), and single-coordinate SST perturbation growth is negative everywhere (NLLE_dyn = -0.364 to -0.100). Yet the exact tangent-linear propagator M(t0​,τ)=∏k​Jk​ via jax.jacfwd dips across the Spring Predictability Barrier (σ1​=0.908 at 6 mo) and re-amplifies above unity to σ1​=1.027 (9 mo) and σ1​=1.174 (12 mo), while the Niño 3.4 adjoint norm ∥∇z0​​T34​∥ climbs from 0.406 (6 mo) to 0.656 (12 mo).
+Physical Leverage Handover: At 3 months, surface SST holds leverage (nino34 +0.67, nino12 +0.52). By 6 months, thermocline heat content takes over (wwv_basin +0.58, wwv_west +0.54). By 9–12 months, initial nino34 vanishes from the top three while the western Pacific subsurface cold pool (wwv_west +0.69) and central Pacific warm pool (nino4 +0.47) govern the late-2027 La Niña outcome.
+Journal-Grade Refinement Required: Computing SVD in unwhitened Z-space (L2 norm) triple-counts energy across three collinear WWV variables (wwv_basin, wwv_west, dwwv_dt). Switching to the climatological covariance (Mahalanobis / EOF) norm M~=C0−1/2​MC01/2​ makes σ1​(τ)>1 strictly coordinate-invariant and referee-proof.
+B. Why Azzalini Skew-Discharge Failed on All 6 Subsets (Panel C)
+Running a strict paired block-bootstrap null test caught two exact mathematical flaws before they could pollute a paper:
+
+Cube-Root Singularity on Noise: Across n=130 discharge-regime residuals, empirical skewness is γ3​=−0.045. The standard error of sample skewness is 6/130​=0.215, putting γ3​ at z=−0.21σ (statistically zero—and smaller in magnitude than bulk skewness γ3,bulk​=−0.075). Because Azzalini skewness scales as γ3​≈0.218δ3, inverting δ∝γ31/3​ near zero amplified pure sampling noise into δ=−0.535.
+Wrong Sign of Median Shift: For a zero-mean, unit-variance negatively skewed Azzalini distribution (δ=−0.535), the median shifts positive (+0.0087). At moderate thresholds (u≤−0.5), negative skew lowers P(u≤−0.5) from 0.3085 to 0.3059 (0.3024 once your warm eb_mean_shift_sigma = +0.01 is added). That pushed skew_P roughly 1% further below observed La Niña rates on every single subset.
+The Real Source of the -9% to -17% Super El Niño Tail-BSS Gap: Since 1-step discharge innovations have near-zero skewness (-0.045) and near-zero mean (+0.01σ), the systematic cold-flip under-prediction is not a 1-step noise-shape defect—it is multi-step drift shrinkage caused by fitting 1-step MSE with heavy nonlinear regularization (ridge_nl = 32.0). Heavy ridge shrinks the snapback discharge acceleration term toward zero, causing Super El Niños to decay too slowly over 9–12 iterated steps.
+C. Year-2 Artificial Cold Attractor & Off-by-One Double-Dip Bug (Panels A & D)
+Three independent diagnostics prove that the 2028 Year-2 trajectory (p_RONI_LN = 82.1% in AMJ 2028, double_dip_cond_prob = 73.9%) is a numerical bias rather than real La Niña persistence:
+
+Independence Paradox: In your 50,000-member sweep, P(OND 2027 LN)=0.600 and P(SON 2028 LN)=0.777, yet the reported joint probability is 0.4439—which is lower than the independence product 0.600×0.777=0.4662. That implies P(Late 2028 LN∣NO OND 2027 LN)=83.3% vs. 73.9% given an OND 2027 La Niña. The model isn't showing La Niña persistence; its entire Year-2 climatology drifted cold.
+Spurious Cold Fixed Point & Spread Collapse: A linear damped oscillator with ρ=0.3798 and period 3.55 yr starting from +3.70∘C has a maximum half-period rebound of −0.66∘C. Yet raw_T34 plunges to -1.007°C (RONI_mean = -1.299°C), RONI_p90 drops below zero (-0.284°C in AMJ 2028), and implied RONI ensemble spread collapses by half from 1.13°C (OND 2027) to 0.56°C (MAM 2028). Root cause: lift_features_v7_jax uses strictly non-negative rectified features (tanh(max(0, z0)/2)^2 >= 0 and snapback >= 0) with an unpenalized intercept (1e-4) against heavy ridge_nl = 32.0. When z0​ turns negative in 2028, those rectified terms switch to 0 while the negative balancing intercept remains active, trapping the ensemble in a cold basin.
+Two Clean Code Bugs:
+is_ln_hist[23] indexes SON 2028 (an 11-month gap from idx=12, OND 2027) instead of OND 2028, which requires periods=25 and is_ln_hist[24].
+OND 2026 shows a +1.16°C jump (raw_T34 = +3.704°C vs RONI_mean = +2.546°C) because rT_oct26 / rT_nov26 grabbed df_rnino["rnino34"].iloc[-2] and .iloc[-1] without verifying their calendar months against 2026-10 / 2026-11.
+3. Sharp Optimization Blueprint (STarAGI-Climate v7.3 Research Elevation)
+To elevate this framework to journal-grade climate science (Journal of Climate / Geophysical Research Letters standard), apply five surgical fixes:
+
+Discard Azzalini Skew-Discharge Noise — keep calibrated symmetric Student-t WWB forcing (use_skew = False) and report the clean falsification in the ablation table.
+Zero-Mean Centered Koopman Observables + 24-Month Climatology Audit — subtract the fold-strict training mean ϕˉ​train​ from every nonlinear observable ϕ(z)←ϕ(z)−ϕˉ​train​ and penalize the intercept moderately (ridge_0 = 2.0), then enforce a Climatological Sanity Test: running 50,000 members from z0​=0 for 24 months must hold ∣E[T34​(24m)]∣<0.08∘C.
+Solve the Super El Niño Tail-BSS Gap via Multi-Step Unrolled Differentiable Tuning (jax.value_and_grad) — instead of tuning 1-step MSE with ridge_nl = 32.0, optimize (λlin​,λnl​) (or a small 2-parameter discharge-feedback boost) directly against 6–12 month multi-step out-of-sample CRPS/Brier loss via JAX autodiff.
+Upgrade FTSV to Mahalanobis Metric (M~=C0−1/2​MC01/2​) — removes collinearity inflation among wwv_basin, wwv_west, and dwwv_dt and computes true climate-energy optimal perturbations.
+Fix periods=25 (idx=24 for OND 2028), Date-Checked rT Seeding, and Auto-Export a 4-Panel Publication Figure directly in the TPU batch I/O stage.
+4. Drop-In v7.3 Core Mathematical Upgrades (JAX / TPU Ready)
+Replace the corresponding blocks in staragi_climate_v72_skew_ftsv_tpu.py with these four zero-artifact functions:
+
+# ------------------------------------------------------------------------------
+# FIX 1: Fold-Strict Centered Nonlinear Observables (Eliminates Year-2 Cold Drift)
+# ------------------------------------------------------------------------------
+def compute_raw_nl_jax(Z, nl_mode):
+   """Returns ONLY the nonlinear block so training means can be subtracted cleanly."""
+   parts = []
+   if nl_mode >= 1:
+       z0, z1, z2, z3, z4, z5 = Z[:, 0], Z[:, 1], Z[:, 2], Z[:, 3], Z[:, 4], Z[:, 5]
+       parts.append(jnp.stack([
+           jnp.tanh(z0 / 2.0),
+           jnp.tanh(jnp.maximum(0.0, z0) / 2.0) ** 2,
+           jnp.tanh((z1 - z2) / 2.0),
+           jnp.tanh(z0 / 2.0) * jnp.tanh(z4 /
