@@ -165,6 +165,46 @@ can be loaded via the `Dataset` class in `wikigraphs/data/wikitext.py`.
 Note: you may want to change the default data directory if you prefer to place
 it elsewhere.
 
+## Reversal probes and inverse relations (issue #722)
+
+Run this example from the directory containing this README. The lookup and
+scorer use only the Python standard library.
+
+```python
+from wikigraphs import reversal
+
+edges = ["Mary Lee Woods\tmother_to_son\tTim Berners-Lee"]
+roles = {"mother_to_son": ("son", "mother")}
+index = reversal.RelationIndex.from_edges(edges, roles)
+assert index.answer("Who is Mary Lee Woods' son?") == ["Tim Berners-Lee"]
+assert index.answer("Who is Tim Berners-Lee's mother?") == ["Mary Lee Woods"]
+
+cases = [reversal.Probe("Mary Lee Woods", "son", "Tim Berners-Lee", "mother")]
+print(reversal.evaluate(cases, index.answer))
+# {'both': 1, 'forward_only': 0, 'reverse_only': 0, 'neither': 0}
+```
+
+Here `mother_to_son` is an illustrative predicate. Each mapping gives the
+target's role relative to the source, followed by the source's role relative
+to the target. Use `("son", "parent")` if the evidence only identifies a son.
+Use the same label twice for symmetric relations such as spouse. Unmapped
+predicates stay one-way. For individual facts with different inverse roles,
+use `index.add("Alex", "son", "Sam", inverse="father")`.
+
+With the data dependencies installed, pass the same arguments to
+`paired_dataset.Graph.from_edges(edges, roles=roles)` to build a graph with
+the projected edges. Omit `roles` to load the original graph. For opaque
+Freebase IDs use `index.lookup(entity_id, role)` with exact labels.
+
+To evaluate a model, replace `index.answer` with a function that asks each
+question in a fresh context and returns an exact entity name, a collection of
+names, or an empty list for unknowns. The scorer checks for the expected name
+in each direction. A `forward_only` result reproduces the reported failure.
+Keep the inverse answers out of the model context when testing unaided recall.
+The example above verifies graph retrieval and makes no change to model weights.
+
+Run the focused tests with `python -m unittest wikigraphs.reversal_test`.
+
 ## Run baseline models
 
 To quickly test-run a small model with 1 GPU:

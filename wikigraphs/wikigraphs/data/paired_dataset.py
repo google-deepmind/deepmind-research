@@ -31,13 +31,14 @@
 
 import abc
 import collections
-from typing import List, Tuple, NamedTuple, Any, Dict, Optional, Union
+from typing import List, Tuple, NamedTuple, Any, Dict, Mapping, Optional, Union
 
 from absl import logging
 import jax.numpy as jnp
 import jraph
 import numpy as np
 
+from wikigraphs import reversal
 from wikigraphs.data import dataset
 from wikigraphs.data import io_tools
 from wikigraphs.data import tokenizers
@@ -123,8 +124,16 @@ class Graph:
     return self._node2id[node]
 
   @classmethod
-  def from_edges(cls, edges: List[str]) -> 'Graph':
-    """Build a graph instance from a list of edges."""
+  def from_edges(
+      cls, edges: List[str],
+      roles: Optional[Mapping[str, Tuple[str, str]]] = None) -> 'Graph':
+    """Build a graph, optionally projecting predicates onto pairs of roles.
+
+    With roles supplied, each mapped predicate becomes a forward and inverse
+    role edge and duplicate facts are collapsed. See reversal.RelationIndex.
+    """
+    if roles:
+      edges = reversal.RelationIndex.from_edges(edges, roles).to_edges()
     node2id = dict()
     parsed_edges = []
     next_node_id = 0
