@@ -80,6 +80,14 @@ class PairedDatasetTest(absltest.TestCase):
                                      (2, 3, 'E3'),
                                      (2, 4, 'E2')])
 
+  def test_graph_inverse_roles_are_opt_in(self):
+    edges = ['A\tmother_to_son\tB', 'B\tknows\tC']
+    graph = paired_dataset.Graph.from_edges(
+        edges, roles={'mother_to_son': ('son', 'mother')})
+    self.assertEqual(graph.to_edges(),
+                     ['A\tson\tB', 'B\tmother\tA', 'B\tknows\tC'])
+    self.assertEqual(paired_dataset.Graph.from_edges(edges).to_edges(), edges)
+
   def test_graph_to_edges(self):
     edges = ['A\tE1\tB',
              'A\tE2\tC',
