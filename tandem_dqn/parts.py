@@ -415,8 +415,8 @@ class CsvWriter:
       fname: File name (path) for file to be written to.
     """
     dirname = os.path.dirname(fname)
-    if not os.path.exists(dirname):
-      os.makedirs(dirname)
+    if dirname:
+      os.makedirs(dirname, exist_ok=True)
     self._fname = fname
     self._header_written = False
     self._fieldnames = None
