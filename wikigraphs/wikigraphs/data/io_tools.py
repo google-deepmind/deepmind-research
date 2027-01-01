@@ -64,8 +64,8 @@ def read_gzip_txt_file(file_path: str, encoding: str = 'utf-8') -> str:
 
 def make_dir_if_necessary(output_path):
   output_dir = os.path.dirname(output_path)
-  if not os.path.exists(output_dir):
-    os.makedirs(output_dir)
+  if output_dir:
+    os.makedirs(output_dir, exist_ok=True)
 
 
 def write_lines_to_gzipped_file(file_path, lines):
